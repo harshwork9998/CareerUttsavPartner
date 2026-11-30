@@ -10,6 +10,8 @@ export type SeminarTopicChoice = {
   hall: number | null;
   selected: boolean;
   locked: boolean;
+  occupancyLabel: string | null;
+  occupiedByLabel: string;
 };
 
 export type SeminarTopicEventGroup = {

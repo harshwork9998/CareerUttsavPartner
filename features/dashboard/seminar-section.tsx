@@ -161,6 +161,14 @@ export function SeminarSection({
                               {topicWhen(topic)}
                             </p>
                           ) : null}
+                          {topic.occupancyLabel ? (
+                            <p className="mt-2 text-xs font-semibold text-ink-soft">
+                              {topic.occupancyLabel}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 text-xs font-medium text-ink-muted">
+                            Occupied by: {topic.occupiedByLabel ?? "None"}
+                          </p>
                         </div>
                         {topic.selected ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">

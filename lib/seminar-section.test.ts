@@ -29,6 +29,8 @@ const catalog: PartnerSeminarTopicCatalog = {
           hall: 2,
           selected: true,
           locked: false,
+          occupancyLabel: "1/4 occupied",
+          occupiedByLabel: "Jain University",
         },
         {
           eventId: "evt-001",
@@ -40,6 +42,8 @@ const catalog: PartnerSeminarTopicCatalog = {
           hall: 1,
           selected: false,
           locked: false,
+          occupancyLabel: "0/4 occupied",
+          occupiedByLabel: "None",
         },
       ],
     },
@@ -62,6 +66,7 @@ describe("partner seminar topic cards", () => {
     expect(html).toContain("Remaining: 1");
     expect(html).toContain("1 of 2 topics selected");
     expect(html).toContain(">Selected<");
-    expect(html).not.toMatch(/remainingCapacity|panelistSlots|seats left|of \d+ seats/i);
+    expect(html).toContain("1/4 occupied");
+    expect(html).toContain("Occupied by:");
   });
 });
