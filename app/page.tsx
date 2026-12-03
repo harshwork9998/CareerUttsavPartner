@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
-import { mergeAdminPartners } from "@/lib/partner-store";
 import { readSession } from "@/lib/session";
 
 export default async function HomePage() {
-  await mergeAdminPartners();
   const session = await readSession();
   if (session.status === "unavailable") {
     return (

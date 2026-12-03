@@ -1,5 +1,10 @@
 import { generateId } from "@/lib/utils";
-import { fetchAdminEvents, fetchAdminPartners } from "@/lib/admin-api";
+import {
+  fetchAdminEvents,
+  fetchAdminPartnerById,
+  fetchAdminPartners,
+} from "@/lib/admin-api";
+import { logPortalPerf } from "@/lib/portal-perf-log";
 import { seedPartners, mockEvents } from "@/lib/seed-data";
 import type {
   Partner,
@@ -43,6 +48,77 @@ function events(): Event[] {
     globalStore.__cuEvents = structuredClone(mockEvents);
   }
   return globalStore.__cuEvents;
+}
+
+export function upsertPartnerFromAdminDto(adminPartner: Partner): Partner {
+  const store = partners();
+  const login = adminPartner.portalLogin?.toLowerCase();
+  const idx = store.findIndex(
+    (p) =>
+      p.id === adminPartner.id ||
+      (login && p.portalLogin?.toLowerCase() === login)
+  );
+  const merged = withoutLocalSecrets(
+    idx >= 0
+      ? {
+          ...store[idx],
+          ...adminPartner,
+          id: adminPartner.id,
+          portalLogin: adminPartner.portalLogin ?? store[idx].portalLogin,
+          portalInviteEmail:
+            adminPartner.portalInviteEmail ?? store[idx].portalInviteEmail,
+          portalInviteSentAt:
+            adminPartner.portalInviteSentAt ?? store[idx].portalInviteSentAt,
+          portalPasswordChangedAt:
+            adminPartner.portalPasswordChangedAt ??
+            store[idx].portalPasswordChangedAt,
+          portalPasswordPromptSkippedAt:
+            adminPartner.portalPasswordPromptSkippedAt ??
+            store[idx].portalPasswordPromptSkippedAt,
+          portalAuthVersion:
+            adminPartner.portalAuthVersion ?? store[idx].portalAuthVersion,
+          portalDocuments: adminPartner.portalDocuments ?? store[idx].portalDocuments,
+          portalFasciaName:
+            adminPartner.portalFasciaName ?? store[idx].portalFasciaName,
+          portalWebsiteUrl:
+            adminPartner.portalWebsiteUrl ?? store[idx].portalWebsiteUrl,
+          portalSmsContent:
+            adminPartner.portalSmsContent ?? store[idx].portalSmsContent,
+          portalSeminarSpeakers:
+            adminPartner.portalSeminarSpeakers ?? store[idx].portalSeminarSpeakers,
+          portalRepresentatives:
+            adminPartner.portalRepresentatives ?? store[idx].portalRepresentatives,
+          eventPartnerships:
+            adminPartner.eventPartnerships ?? store[idx].eventPartnerships,
+          seminarSlotAssignments:
+            adminPartner.seminarSlotAssignments ?? store[idx].seminarSlotAssignments,
+          seminarSlotsConfirmedAt:
+            adminPartner.seminarSlotsConfirmedAt ?? store[idx].seminarSlotsConfirmedAt,
+        }
+      : withoutLocalSecrets(adminPartner)
+  );
+  if (idx >= 0) store[idx] = merged;
+  else store.push(merged);
+  return merged;
+}
+
+/** Scoped sync for authenticated requests — replaces full-list merge on hot paths. */
+export async function syncPartnerFromAdmin(partnerId: string): Promise<Partner | null> {
+  const startedAt = performance.now();
+  const [fetched, events] = await Promise.all([
+    fetchAdminPartnerById(partnerId),
+    fetchAdminEvents(),
+  ]);
+  if (events.length > 0) {
+    globalStore.__cuEvents = events;
+  }
+  if (!fetched) {
+    logPortalPerf("sync-partner-miss", startedAt, { partnerId });
+    return getPartnerById(partnerId);
+  }
+  const partner = upsertPartnerFromAdminDto(fetched);
+  logPortalPerf("sync-partner", startedAt, { partnerId });
+  return partner;
 }
 
 export async function mergeAdminPartners() {

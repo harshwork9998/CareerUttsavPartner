@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Mail, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ import {
   mergeDashboardPayload,
   type PartnerDashboardCache,
 } from "@/lib/portal-dashboard-merge";
+import { shouldApplyPatchResult } from "@/lib/portal-patch-sequence";
 import type { Partner } from "@/lib/types";
 
 type DashboardPayload = PartnerDashboardCache;
@@ -50,8 +51,10 @@ export function DashboardView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const patchSeq = useRef(0);
+  const appliedPatchSeq = useRef(0);
 
-  const { data, isPending, error, refetch } = useQuery({
+  const { data, isPending, isFetching, error, refetch } = useQuery({
     queryKey: ["partner-dashboard"],
     queryFn: async () => {
       const payload = await fetchDashboard();
@@ -61,8 +64,8 @@ export function DashboardView() {
       return mergeDashboardPayload(current, payload);
     },
     retry: false,
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 60_000,
+    refetchOnMount: false,
     placeholderData: (previous) => previous,
   });
 
@@ -79,8 +82,6 @@ export function DashboardView() {
     router.refresh();
   };
 
-  const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: ["partner-dashboard"] });
 
   const applyCommittedPartner = (partner: Partner) => {
     queryClient.setQueryData<DashboardPayload>(["partner-dashboard"], (current) =>
@@ -90,7 +91,6 @@ export function DashboardView() {
 
   const onStorageCommitted = (partner: Partner) => {
     applyCommittedPartner(partner);
-    refresh();
   };
 
   useEffect(() => {
@@ -110,25 +110,49 @@ export function DashboardView() {
     };
   }, [isPending, error, router]);
 
+  type PartnerPatchResult = DashboardPayload | { ok: true };
+
+  const applyDashboardPayload = (payload: PartnerPatchResult) => {
+    if (!payload || typeof payload !== "object" || !("partner" in payload)) return;
+    queryClient.setQueryData<DashboardPayload>(["partner-dashboard"], (current) =>
+      mergeDashboardPayload(current, payload)
+    );
+  };
+
   const patchMutation = useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
+      const seq = ++patchSeq.current;
       const res = await fetch("/api/partner", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
         credentials: "same-origin",
       });
+      const json = (await res.json().catch(() => null)) as
+        | PartnerPatchResult
+        | { error?: string }
+        | null;
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Save failed");
+        throw new Error(
+          (json && "error" in json && json.error) ? json.error : "Save failed"
+        );
       }
+      return { payload: json as PartnerPatchResult, seq };
     },
-    onSuccess: () => {
-      refresh();
+    onSuccess: (result, variables) => {
+      if (variables.action === "change_password") return;
+      if (!shouldApplyPatchResult(appliedPatchSeq.current, result.seq)) return;
+      appliedPatchSeq.current = result.seq;
+      applyDashboardPayload(result.payload);
     },
   });
 
-  if (isPending) {
+  const savingAction = patchMutation.isPending
+    ? String(patchMutation.variables?.action ?? "patch")
+    : null;
+  const isSaving = (action: string) => savingAction === action;
+
+  if (isPending && !data) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-cu-red" />
@@ -189,7 +213,7 @@ export function DashboardView() {
               password,
             });
             setPasswordOpen(false);
-            refresh();
+            await refetch();
           }}
         />
         <div className="flex min-h-screen items-end justify-center pb-10">
@@ -206,6 +230,14 @@ export function DashboardView() {
 
   return (
     <>
+      {isFetching && data ? (
+        <div
+          className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 bg-cu-red/30"
+          aria-hidden
+        >
+          <div className="h-full w-1/3 animate-pulse bg-cu-red" />
+        </div>
+      ) : null}
       <div className="fixed inset-x-0 top-0 z-[60] bg-cu-red text-white">
         <div className="cu-wrap flex min-h-8 items-center justify-center gap-6 py-1.5 text-[12px] font-semibold">
           <a
@@ -287,8 +319,8 @@ export function DashboardView() {
             <SeminarSection
               packages={packages}
               catalog={seminarTopics ?? null}
-              saving={patchMutation.isPending}
-              onRefresh={refresh}
+              saving={isSaving("seminar_topics")}
+              onRefresh={() => void refetch()}
               onSaveTopics={async (topics, confirm) => {
                 const res = await fetch("/api/partner", {
                   method: "PATCH",
@@ -300,12 +332,14 @@ export function DashboardView() {
                   }),
                   credentials: "same-origin",
                 });
-                const payload = (await res.json().catch(() => null)) as {
-                  error?: string;
-                } | null;
-                refresh();
+                const payload = (await res.json().catch(() => null)) as
+                  | (DashboardPayload & { error?: string })
+                  | null;
                 if (!res.ok) {
                   throw new Error(payload?.error ?? "Could not save topics.");
+                }
+                if (payload?.partner) {
+                  applyDashboardPayload(payload);
                 }
               }}
             />
@@ -313,7 +347,7 @@ export function DashboardView() {
               <RepresentativesSection
                 partner={partner}
                 packages={packages}
-                saving={patchMutation.isPending}
+                saving={isSaving("representatives")}
                 onSave={async (payload) => {
                   await patchMutation.mutateAsync({
                     action: "representatives",
@@ -331,7 +365,12 @@ export function DashboardView() {
               partner={partner}
               packages={packages}
               uploadStatus={uploadStatus}
-              saving={patchMutation.isPending}
+              saving={Boolean(
+                savingAction &&
+                  !["representatives", "seminar_topics", "change_password"].includes(
+                    savingAction
+                  )
+              )}
               onSaveText={async (field, value) => {
                 await patchMutation.mutateAsync({
                   action: "text_field",
@@ -389,7 +428,7 @@ export function DashboardView() {
             password,
           });
           setPasswordOpen(false);
-          refresh();
+          await refetch();
         }}
       />
     </>

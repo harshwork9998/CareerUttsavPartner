@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
-import { mergeAdminPartners } from "@/lib/partner-store";
 import { readSession } from "@/lib/session";
 import { DashboardView } from "@/features/dashboard/dashboard-view";
 
 export default async function DashboardPage() {
-  await mergeAdminPartners();
   const session = await readSession();
   if (session.status === "unavailable") {
     return (

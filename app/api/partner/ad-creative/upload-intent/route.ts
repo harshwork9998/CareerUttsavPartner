@@ -3,19 +3,12 @@ import { NextResponse } from "next/server";
 import {
   fetchAdminAdCreativeUploadIntent,
 } from "@/lib/admin-api";
-import { getPartnerForSession, mergeAdminPartners } from "@/lib/partner-store";
-import { getSession } from "@/lib/session";
+import { requirePortalPartner } from "@/lib/portal-route-auth";
 
 export async function POST(request: Request) {
-  await mergeAdminPartners();
-  const session = await getSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const partner = getPartnerForSession(session);
-  if (!partner) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requirePortalPartner();
+  if (!auth.ok) return auth.response;
+  const { partner } = auth;
 
   const body = await request.json().catch(() => null);
   const result = await fetchAdminAdCreativeUploadIntent(partner.id, {

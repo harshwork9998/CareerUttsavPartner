@@ -38,6 +38,13 @@ describe("partner portal reliability", () => {
     expect(route).not.toContain("syncPartnerPortalToAdmin");
   });
 
+  it("avoids full partner list sync on dashboard routes", () => {
+    expect(route).toContain("syncPartnerFromAdmin");
+    expect(route).not.toContain("mergeAdminPartners");
+    expect(dashboard).not.toContain('invalidateQueries({ queryKey: ["partner-dashboard"] })');
+    expect(dashboard).toContain("setQueryData");
+  });
+
   it("keeps unsaved speaker drafts when server props refresh", () => {
     expect(speakers).toContain("if (draftLocked) return");
     expect(speakers).toContain("setDraftLocked(false)");

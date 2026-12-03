@@ -9,7 +9,7 @@ import {
   loginRateLimitKey,
   recordLoginFailure,
 } from "@/lib/login-rate-limit";
-import { mergeAdminPartners, upsertPartnerFromAdminAuth } from "@/lib/partner-store";
+import { syncPartnerFromAdmin, upsertPartnerFromAdminAuth } from "@/lib/partner-store";
 import { withSession } from "@/lib/session";
 
 export async function POST(request: Request) {
@@ -48,7 +48,6 @@ export async function POST(request: Request) {
   }
 
   clearLoginFailures(key);
-  await mergeAdminPartners();
   upsertPartnerFromAdminAuth({
     id: adminAuth.partner.id,
     name: adminAuth.partner.name || "Partner",
@@ -58,6 +57,7 @@ export async function POST(request: Request) {
     portalPasswordChangedAt: adminAuth.partner.portalPasswordChangedAt,
     portalAuthVersion: adminAuth.partner.portalAuthVersion ?? 0,
   });
+  await syncPartnerFromAdmin(adminAuth.partner.id);
 
   const response = NextResponse.json({
     ok: true,

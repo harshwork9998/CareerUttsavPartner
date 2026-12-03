@@ -276,7 +276,21 @@ export function RepresentativesSection({
             Event representatives
           </h2>
           <p className="mt-2 text-sm font-medium text-ink-soft">
-            Tell us how many people from your team will attend Career Uttsav.
+            Please share your representatives&apos; details to help us plan event
+            arrangements and lunch coupons.
+          </p>
+          <p className="mt-2 text-sm font-medium text-ink-soft">
+            If you need additional lunch passes for your team, please feel free to
+            reach out to{" "}
+            <strong className="font-semibold text-ink">Ms. Neha Choudhary</strong>{" "}
+            at{" "}
+            <a
+              href="tel:+919113064877"
+              className="font-semibold text-cu-red hover:underline"
+            >
+              9113064877
+            </a>
+            .
           </p>
         </div>
         {hasSavedPeople ? (

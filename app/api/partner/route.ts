@@ -9,16 +9,13 @@ import {
 import {
   getEvents,
   getPartnerForSession,
-  mergeAdminPartners,
+  syncPartnerFromAdmin,
   updatePartner,
+  upsertPartnerFromAdminDto,
 } from "@/lib/partner-store";
-import {
-  buildEventPackageSummaries,
-  enrichSeminarSlotAssignments,
-  resolveEventPartnerships,
-} from "@/lib/partner-event-config";
 import { readSession, sessionFailureResponse, withSession, withoutSession } from "@/lib/session";
-import { getPartnerPortalUploadStatus } from "@/lib/partner-portal-docs";
+import { buildPartnerDashboardPayload } from "@/lib/partner-dashboard-payload";
+import { logPortalPerf } from "@/lib/portal-perf-log";
 import { validateLinkedInProfile } from "@/lib/linkedin-profile";
 import { isValidIndianMobile, normalizeIndianMobile } from "@/lib/phone";
 import {
@@ -52,32 +49,24 @@ async function requirePortalSession() {
   return read.session;
 }
 
-export async function GET() {
-  // Merge Admin partners before session validation so a valid cookie is not
-  // rejected solely because this worker's in-memory store was still cold.
-  await mergeAdminPartners();
-  const session = await requirePortalSession();
+async function partnerForSession(session: Awaited<ReturnType<typeof requirePortalSession>>) {
   if (session instanceof NextResponse) return session;
+  await syncPartnerFromAdmin(session.partnerId);
+  const partner = getPartnerForSession(session);
+  if (!partner) return invalidSessionResponse();
+  return { session, partner };
+}
+
+export async function GET() {
+  const startedAt = performance.now();
+  const session = await requirePortalSession();
+  const resolved = await partnerForSession(session);
+  if (resolved instanceof NextResponse) return resolved;
 
   try {
-    const partner = getPartnerForSession(session);
-    if (!partner) {
-      return invalidSessionResponse();
-    }
+    const { session: activeSession, partner } = resolved;
 
-    const events = getEvents();
-    const partnerships = resolveEventPartnerships(partner);
-    const slotAssignments = enrichSeminarSlotAssignments(
-      partner.seminarSlotAssignments ?? [],
-      events
-    );
-    const packages = buildEventPackageSummaries(
-      partnerships,
-      slotAssignments,
-      events
-    );
-
-    if (session.mustChangePassword) {
+    if (activeSession.mustChangePassword) {
       return NextResponse.json({
         partner: { id: partner.id, name: partner.name },
         packages: [],
@@ -86,16 +75,16 @@ export async function GET() {
       });
     }
 
+    const events = getEvents();
     const seminarTopics = await fetchAdminSeminarTopics(partner.id);
-
-    return NextResponse.json({
+    const payload = buildPartnerDashboardPayload({
       partner,
-      packages,
       events,
       seminarTopics,
-      uploadStatus: getPartnerPortalUploadStatus(partner),
       mustChangePassword: false,
     });
+    logPortalPerf("dashboard-get", startedAt, { partnerId: partner.id });
+    return NextResponse.json(payload);
   } catch (err) {
     console.error("[api/partner GET]", err);
     return NextResponse.json(
@@ -106,28 +95,35 @@ export async function GET() {
 }
 
 async function persistSubmission(
-  partnerId: string,
-  body: Parameters<typeof postAdminPortalSubmission>[1]
+  session: Exclude<Awaited<ReturnType<typeof partnerForSession>>, NextResponse>,
+  body: Parameters<typeof postAdminPortalSubmission>[1],
+  extras?: { seminarTopics?: Awaited<ReturnType<typeof fetchAdminSeminarTopics>> }
 ) {
-  const saved = await postAdminPortalSubmission(partnerId, body);
+  const startedAt = performance.now();
+  const saved = await postAdminPortalSubmission(session.partner.id, body);
   if (!saved.ok) {
     return NextResponse.json({ error: saved.error }, { status: saved.status });
   }
-  await mergeAdminPartners();
-  return NextResponse.json({ ok: true });
+  upsertPartnerFromAdminDto(saved.partner);
+  const partner = getPartnerForSession(session.session) ?? saved.partner;
+  const events = getEvents();
+  const payload = buildPartnerDashboardPayload({
+    partner,
+    events,
+    seminarTopics: extras?.seminarTopics ?? null,
+    mustChangePassword: session.session.mustChangePassword,
+  });
+  logPortalPerf("submission-persist", startedAt, { partnerId: partner.id });
+  return NextResponse.json(payload);
 }
 
 export async function PATCH(request: Request) {
-  // Same ordering as GET — required for skip_password_prompt ("I'll do it later").
-  await mergeAdminPartners();
   const session = await requirePortalSession();
-  if (session instanceof NextResponse) return session;
+  const resolved = await partnerForSession(session);
+  if (resolved instanceof NextResponse) return resolved;
 
   const body = await request.json();
-  const partner = getPartnerForSession(session);
-  if (!partner) {
-    return invalidSessionResponse();
-  }
+  const { session: portalSession, partner } = resolved;
 
   if (body.action === "skip_password_prompt") {
     return NextResponse.json(
@@ -136,7 +132,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  if (session.mustChangePassword && body.action !== "change_password") {
+  if (portalSession.mustChangePassword && body.action !== "change_password") {
     return NextResponse.json(
       { error: "Set a new password before continuing." },
       { status: 403 }
@@ -164,7 +160,7 @@ export async function PATCH(request: Request) {
       hasPortalPassword: true,
     });
     return withSession(NextResponse.json({ ok: true }), {
-      ...session,
+      ...portalSession,
       mustChangePassword: false,
       authVersion: changed.portalAuthVersion,
     });
@@ -185,7 +181,7 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: smsError }, { status: 400 });
       }
     }
-    return persistSubmission(partner.id, {
+    return persistSubmission(resolved, {
       op: "set_field",
       field,
       value: nextValue,
@@ -217,7 +213,7 @@ export async function PATCH(request: Request) {
     if (uploadError) {
       return NextResponse.json({ error: uploadError }, { status: 400 });
     }
-    return persistSubmission(partner.id, {
+    return persistSubmission(resolved, {
       op: "upsert_document",
       document: {
         id: `${partner.id}-${String(body.kind)}`,
@@ -237,7 +233,7 @@ export async function PATCH(request: Request) {
     if (!kind) {
       return NextResponse.json({ error: "Invalid kind" }, { status: 400 });
     }
-    return persistSubmission(partner.id, { op: "remove_document", kind });
+    return persistSubmission(resolved, { op: "remove_document", kind });
   }
 
   if (body.action === "seminar_topics") {
@@ -248,8 +244,17 @@ export async function PATCH(request: Request) {
     if (!saved.ok) {
       return NextResponse.json({ error: saved.error }, { status: saved.status });
     }
-    await mergeAdminPartners();
-    return NextResponse.json({ ok: true, seminarTopics: saved.catalog });
+    await syncPartnerFromAdmin(partner.id);
+    const synced = getPartnerForSession(portalSession) ?? partner;
+    const events = getEvents();
+    return NextResponse.json(
+      buildPartnerDashboardPayload({
+        partner: synced,
+        events,
+        seminarTopics: saved.catalog,
+        mustChangePassword: portalSession.mustChangePassword,
+      })
+    );
   }
 
   if (body.action === "seminar_speakers") {
@@ -379,7 +384,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    return persistSubmission(partner.id, {
+    return persistSubmission(resolved, {
       op: "upsert_speakers",
       row: {
         eventId,
@@ -460,7 +465,7 @@ export async function PATCH(request: Request) {
       prepared.representatives
     );
 
-    return persistSubmission(partner.id, {
+    return persistSubmission(resolved, {
       op: "upsert_representatives",
       row: {
         eventId,

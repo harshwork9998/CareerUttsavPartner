@@ -225,8 +225,11 @@ describe("representative submission maximum", () => {
     expect(source).not.toContain('type="number"');
     expect(source).not.toContain("Array.from({ length: allocation }");
     expect(source).toContain(
-      "Tell us how many people from your team will attend Career Uttsav."
+      "Please share your representatives"
     );
+    expect(source).toContain("lunch coupons");
+    expect(source).toContain("Ms. Neha Choudhary");
+    expect(source).toContain('href="tel:+919113064877"');
   });
 });
 

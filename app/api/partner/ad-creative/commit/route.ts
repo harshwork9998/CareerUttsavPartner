@@ -1,23 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { commitAdminAdCreativeUpload } from "@/lib/admin-api";
-import {
-  getPartnerForSession,
-  mergeAdminPartners,
-  updatePartner,
-} from "@/lib/partner-store";
-import { getSession } from "@/lib/session";
+import { upsertPartnerFromAdminDto } from "@/lib/partner-store";
+import { requirePortalPartner } from "@/lib/portal-route-auth";
 
 export async function POST(request: Request) {
-  await mergeAdminPartners();
-  const session = await getSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const partner = getPartnerForSession(session);
-  if (!partner) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requirePortalPartner();
+  if (!auth.ok) return auth.response;
+  const { partner } = auth;
 
   const body = await request.json().catch(() => null);
   const result = await commitAdminAdCreativeUpload(partner.id, {
@@ -37,9 +27,7 @@ export async function POST(request: Request) {
     );
   }
 
-  updatePartner(partner.id, {
-    portalDocuments: result.partner.portalDocuments,
-  });
+  upsertPartnerFromAdminDto(result.partner);
 
   return NextResponse.json(result.partner);
 }

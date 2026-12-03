@@ -1,3 +1,4 @@
+import { adminApiFetch } from "@/lib/admin-api-fetch";
 import type { PartnerSeminarTopicCatalog } from "@/lib/seminar-topics";
 import type {
   Partner,
@@ -170,7 +171,7 @@ export function mapAdminPartnerToPortal(raw: AdminPartnerRecord): Partner | null
 
 export async function fetchAdminPartners(): Promise<Partner[]> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/partners`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/partners`, {
       cache: "no-store",
       headers: partnerServiceHeaders(),
     });
@@ -194,6 +195,34 @@ export async function fetchAdminPartners(): Promise<Partner[]> {
       error
     );
     return [];
+  }
+}
+
+export async function fetchAdminPartnerById(partnerId: string): Promise<Partner | null> {
+  try {
+    const res = await adminApiFetch(
+      `${ADMIN_API_URL}/api/partner-portal/partners/${encodeURIComponent(partnerId)}`,
+      {
+        cache: "no-store",
+        headers: partnerServiceHeaders(),
+      }
+    );
+    if (!res.ok) {
+      if (res.status !== 404) {
+        console.error(
+          `[admin-api] GET /api/partner-portal/partners/${partnerId} failed (${res.status})`
+        );
+      }
+      return null;
+    }
+    const raw = (await res.json()) as AdminPartnerRecord;
+    return mapAdminPartnerToPortal(raw);
+  } catch (error) {
+    console.error(
+      `[admin-api] Could not fetch partner ${partnerId} from Admin`,
+      error
+    );
+    return null;
   }
 }
 
@@ -228,7 +257,7 @@ export async function loginAgainstAdmin(input: {
   clientIp?: string;
 }): Promise<AdminLoginResult> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/login`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -280,7 +309,7 @@ export async function fetchAdminSeminarTopics(
   partnerId: string
 ): Promise<PartnerSeminarTopicCatalog | null> {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/seminar-topics`,
       { cache: "no-store", headers: partnerServiceHeaders() }
     );
@@ -302,7 +331,7 @@ export async function saveAdminSeminarTopics(
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/seminar-topics`,
       {
         method: "PATCH",
@@ -339,7 +368,7 @@ export async function saveAdminSeminarTopics(
 
 export async function fetchAdminEvents(): Promise<Event[]> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/events`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/events`, {
       cache: "no-store",
       headers: partnerServiceHeaders(),
     });
@@ -386,7 +415,7 @@ export async function fetchAdminAdCreativeUploadIntent(
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/ad-creative/upload-intent`,
       {
         method: "POST",
@@ -433,7 +462,7 @@ export async function commitAdminAdCreativeUpload(
   | { ok: false; status: number; error: string; partner?: Partner }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/ad-creative/commit`,
       {
         method: "POST",
@@ -479,7 +508,7 @@ export async function fetchAdminPortalDocumentUploadIntent(
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/portal-documents/${encodeURIComponent(kind)}/upload-intent`,
       {
         method: "POST",
@@ -527,7 +556,7 @@ export async function commitAdminPortalDocumentUpload(
   | { ok: false; status: number; error: string; partner?: Partner }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/portal-documents/${encodeURIComponent(kind)}/commit`,
       {
         method: "POST",
@@ -575,7 +604,7 @@ export async function fetchAdminSpeakerPhotoUploadIntent(
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/speaker-photo/upload-intent`,
       {
         method: "POST",
@@ -640,7 +669,7 @@ export async function commitAdminSpeakerPhotoUpload(
   | { ok: false; status: number; error: string; partner?: Partner }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/speaker-photo/commit`,
       {
         method: "POST",
@@ -705,7 +734,7 @@ export async function fetchAdminSpeakerPhotoAccessUrl(
 > {
   try {
     const params = new URLSearchParams(query);
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/speaker-photo/access-url?${params}`,
       {
         cache: "no-store",
@@ -739,7 +768,7 @@ export async function fetchAdminPortalDocumentAccessUrl(
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/portal-documents/${encodeURIComponent(kind)}/access-url`,
       {
         cache: "no-store",
@@ -768,9 +797,11 @@ export async function fetchAdminPortalDocumentAccessUrl(
 export async function postAdminPortalSubmission(
   partnerId: string,
   body: Record<string, unknown>
-): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+): Promise<
+  { ok: true; partner: Partner } | { ok: false; status: number; error: string }
+> {
   try {
-    const res = await fetch(
+    const res = await adminApiFetch(
       `${ADMIN_API_URL}/api/partner-portal/partners/${partnerId}/submissions`,
       {
         method: "POST",
@@ -782,13 +813,25 @@ export async function postAdminPortalSubmission(
         cache: "no-store",
       }
     );
-    if (res.ok) return { ok: true };
-    const payload = (await res.json().catch(() => null)) as { error?: string } | null;
-    return {
-      ok: false,
-      status: res.status || 502,
-      error: payload?.error ?? "Could not save this update. Please try again.",
-    };
+    const payload = (await res.json().catch(() => null)) as
+      | (AdminPartnerRecord & { error?: string })
+      | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status || 502,
+        error: payload?.error ?? "Could not save this update. Please try again.",
+      };
+    }
+    const partner = mapAdminPartnerToPortal(payload ?? {});
+    if (!partner) {
+      return {
+        ok: false,
+        status: 502,
+        error: "Could not save this update. Please try again.",
+      };
+    }
+    return { ok: true, partner };
   } catch {
     return {
       ok: false,
@@ -803,7 +846,7 @@ export async function patchAdminPartner(
   patch: Partial<Partner>
 ): Promise<boolean> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/partners/${id}`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/partners/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -832,7 +875,7 @@ export async function fetchAdminAuthState(
   partnerId: string
 ): Promise<{ ok: true; state: AdminAuthState } | { ok: false; unreachable?: boolean }> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/auth-state`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/auth-state`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -852,7 +895,7 @@ export async function fetchAdminAuthState(
 
 export async function requestAdminPasswordReset(login: string): Promise<boolean> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/forgot-password`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/forgot-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -869,7 +912,7 @@ export async function requestAdminPasswordReset(login: string): Promise<boolean>
 
 export async function previewAdminPasswordReset(token: string): Promise<boolean> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/reset-password/preview`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/reset-password/preview`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -891,7 +934,7 @@ export async function completeAdminPasswordReset(input: {
   password: string;
 }): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/reset-password`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/reset-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -922,7 +965,7 @@ export async function changeAdminPartnerPassword(input: {
   | { ok: false; status: number; error: string }
 > {
   try {
-    const res = await fetch(`${ADMIN_API_URL}/api/partner-portal/change-password`, {
+    const res = await adminApiFetch(`${ADMIN_API_URL}/api/partner-portal/change-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
