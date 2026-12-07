@@ -40,9 +40,11 @@ export function buildEventPackageSummaries(
         .filter((d) => d.included)
         .map((d) => ({
           id: d.id,
+          key: d.key,
           label: d.label,
           option: d.option,
         })),
+      stallAllocations: ep.stallAllocations?.map((row) => ({ ...row })),
       seminars,
       slotBudget: ep.seminarSlotCount ?? 0,
       representativeSlotCount:

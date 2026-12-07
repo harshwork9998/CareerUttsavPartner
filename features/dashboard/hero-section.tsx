@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, FileUp, ImagePlus, X } from "lucide-react";
+import { Download, ExternalLink, FileUp, ImagePlus, X } from "lucide-react";
 import { motion } from "framer-motion";
 
 import {
@@ -27,6 +27,7 @@ import {
   UPLOAD_INTERRUPTED_MESSAGE,
   validateUploadFile,
 } from "@/lib/upload-policy";
+import { BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL } from "@/lib/stall-layout-download";
 import type { EventPackageSummary, Partner, PartnerPortalDocument } from "@/lib/types";
 
 export function HeroSection({
@@ -83,6 +84,12 @@ export function HeroSection({
   }, [uploading, isResolving, signedUrl, localPreview]);
 
   const firstName = partner.name.split(" ")[0] || partner.name;
+  const stallAllocations =
+    packages.flatMap((pkg) => pkg.stallAllocations ?? []).length > 0
+      ? packages.flatMap((pkg) => pkg.stallAllocations ?? [])
+      : (partner.eventPartnerships ?? []).flatMap((ep) => ep.stallAllocations ?? []);
+  const stallLabel =
+    stallAllocations.length === 1 ? "Your stall number" : "Your stall numbers";
   const eventPartnerships =
     packages.length > 0
       ? packages.map((pkg) => ({
@@ -168,20 +175,48 @@ export function HeroSection({
             Finish the checklist below so we can go live on venue creatives.
           </p>
 
-          <ul className="mt-7 flex flex-col gap-2 sm:max-w-lg">
-            {eventPartnerships.map((row) => (
-              <li
-                key={row.key}
-                className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/80 px-3.5 py-2.5"
-              >
-                <span className="rounded-full bg-cu-blue-soft px-2.5 py-1 text-[11px] font-extrabold text-cu-blue-dark">
-                  {row.city}
-                </span>
-                <span className="text-xs font-semibold text-ink-muted">→</span>
-                <span className="text-sm font-bold text-ink">{row.tier}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-6 max-w-lg">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-ink-muted">
+              {stallLabel}
+            </p>
+            {stallAllocations.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {stallAllocations.map((stall) => (
+                  <div
+                    key={stall.identifierKey}
+                    className="grid h-[68px] min-w-[68px] max-w-[120px] flex-1 place-items-center rounded-2xl border border-line bg-white px-2 text-center shadow-sm"
+                  >
+                    <span className="font-display text-sm font-bold leading-tight text-cu-red">
+                      {stall.identifier}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm font-medium text-ink-muted">
+                Stall allocation pending — we will update this once your stall is confirmed.
+              </p>
+            )}
+            <a
+              href={BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL}
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-cu-red hover:underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download className="h-4 w-4" />
+              Download Stall Layout
+            </a>
+            <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+              <span className="font-bold text-ink">Need Additional Support?</span>{" "}
+              For fabrication, flex printing, or any custom requirements (charged at actuals),
+              connect with{" "}
+              <span className="font-semibold text-ink">FUEL INDIA – Mr. Rakesh:</span>{" "}
+              <a href="tel:+917022043091" className="font-bold text-cu-red">
+                70220 43091
+              </a>
+              .
+            </p>
+          </div>
         </div>
 
         <motion.div

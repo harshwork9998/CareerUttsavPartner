@@ -76,6 +76,28 @@ export function PackageSection({
                         {partnerFacingCopy(deliverableOptionLabel(item.option))}
                       </p>
                     ) : null}
+                    {item.key === "stallSize" && (pkg.stallAllocations?.length ?? 0) > 0 ? (
+                      <motion.div
+                        initial={false}
+                        className="mt-1.5 space-y-2 text-xs leading-relaxed text-ink-muted"
+                      >
+                        {pkg.stallAllocations!.map((stall) => {
+                          const fab = stall.fabrication;
+                          if (!fab) return null;
+                          const wallLine = (wall: typeof fab.backWall) =>
+                            `${wall.label}: ${wall.widthFt}ft × ${wall.heightFt}ft (${wall.quantity} wall${wall.quantity === 1 ? "" : "s"})`;
+                          return (
+                            <div key={stall.identifierKey}>
+                              {(pkg.stallAllocations?.length ?? 0) > 1 ? (
+                                <p className="font-bold text-ink">{stall.identifier}</p>
+                              ) : null}
+                              <p>{wallLine(fab.backWall)}</p>
+                              <p>{wallLine(fab.sideWall)}</p>
+                            </div>
+                          );
+                        })}
+                      </motion.div>
+                    ) : null}
                   </div>
                   <span className="rounded-full bg-cu-blue-soft px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-cu-blue-dark">
                     Included

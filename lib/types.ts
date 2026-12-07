@@ -16,12 +16,37 @@ export interface PartnerDeliverable {
   isCustom?: boolean;
 }
 
+export type StallFabricationWallSpec = {
+  label: "Back wall" | "Side wall" | "Side walls";
+  widthFt: string;
+  heightFt: "8";
+  quantity: number;
+};
+
+export type StallFabricationSpec = {
+  stallSizeOption: string;
+  dimensionsLabel: string;
+  areaLabel: string;
+  backWall: StallFabricationWallSpec;
+  sideWall: StallFabricationWallSpec;
+};
+
+export interface PartnerStallAllocation {
+  identifier: string;
+  identifierKey: string;
+  stallSizeOption?: string;
+  resolvedStallSizeOption?: string;
+  sortOrder?: number;
+  fabrication?: StallFabricationSpec;
+}
+
 export interface PartnerEventPartnership {
   eventId: string;
   sponsorshipTier?: SponsorshipTier;
   deliverables: PartnerDeliverable[];
   seminarSlotCount: number;
   representativeSlotCount?: number;
+  stallAllocations?: PartnerStallAllocation[];
 }
 
 export interface PartnerSeminarSlotAssignment {
@@ -156,7 +181,8 @@ export type EventPackageSummary = {
   title: string;
   city: string;
   tier: SponsorshipTier | undefined;
-  deliverables: Array<{ id: string; label: string; option?: string }>;
+  deliverables: Array<{ id: string; label: string; option?: string; key?: string }>;
+  stallAllocations?: PartnerStallAllocation[];
   seminars: Array<{
     id: string;
     title: string;
