@@ -17,10 +17,9 @@ describe("stall allocation display", () => {
     expect(STALL_SUPPORT_PHONE_HREF).toBe("tel:+917022043091");
   });
 
-  it("uses large dominant typography for short identifiers (Option B proportions)", () => {
-    expect(stallIdentifierTypographyClass("SP 15")).toContain("text-5xl");
-    expect(stallIdentifierTypographyClass("SP 15")).toContain("sm:text-[3.75rem]");
-    expect(stallIdentifierTypographyClass("UP/PP 1")).toContain("text-4xl");
-    expect(stallIdentifierTypographyClass("VERY-LONG-CUSTOM-ID-123")).toContain("text-xl");
+  it("maps identifier length to explicit cu-stall-id size modifiers", () => {
+    expect(stallIdentifierTypographyClass("SP 15")).toBe("cu-stall-id--short");
+    expect(stallIdentifierTypographyClass("UP/PP 1")).toBe("cu-stall-id--compact");
+    expect(stallIdentifierTypographyClass("VERY-LONG-CUSTOM-ID-123")).toBe("cu-stall-id--extended");
   });
 });

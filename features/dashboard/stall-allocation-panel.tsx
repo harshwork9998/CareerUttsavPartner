@@ -37,7 +37,7 @@ export function StallAllocationPanel({
             {stallAllocations.map((stall) => (
               <span
                 key={stall.identifierKey}
-                className={`break-all font-display text-cu-red ${stallIdentifierTypographyClass(stall.identifier)}`}
+                className={`cu-stall-id ${stallIdentifierTypographyClass(stall.identifier)}`}
               >
                 {stall.identifier}
               </span>

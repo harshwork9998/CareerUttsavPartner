@@ -90,6 +90,71 @@
     @apply rounded-4xl border border-line bg-white/90 p-6 shadow-card backdrop-blur-sm sm:p-8;
   }
 
+  /* Stall allocation identifiers — explicit sizes (not dependent on lib/ utility scanning). */
+  .cu-stall-id {
+    @apply break-all font-display font-extrabold text-cu-red;
+  }
+
+  .cu-stall-id--short {
+    font-size: 3rem;
+    line-height: 1.13;
+    letter-spacing: -0.02em;
+  }
+
+  @media (min-width: 640px) {
+    .cu-stall-id--short {
+      font-size: 3.75rem;
+    }
+  }
+
+  .cu-stall-id--compact {
+    font-size: 2.25rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  @media (min-width: 640px) {
+    .cu-stall-id--compact {
+      font-size: 3rem;
+    }
+  }
+
+  .cu-stall-id--moderate {
+    font-size: 1.875rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  @media (min-width: 640px) {
+    .cu-stall-id--moderate {
+      font-size: 2.25rem;
+    }
+  }
+
+  .cu-stall-id--long {
+    @apply font-bold;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+
+  @media (min-width: 640px) {
+    .cu-stall-id--long {
+      font-size: 1.875rem;
+    }
+  }
+
+  .cu-stall-id--extended {
+    @apply font-bold;
+    font-size: 1.25rem;
+    line-height: 1.35;
+  }
+
+  @media (min-width: 640px) {
+    .cu-stall-id--extended {
+      font-size: 1.5rem;
+    }
+  }
+
   /* Matches career-uttsav-redesign .nav + .nav-inner */
   .cu-nav {
     position: sticky;
