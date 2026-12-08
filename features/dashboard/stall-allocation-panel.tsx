@@ -1,12 +1,11 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, Phone } from "lucide-react";
 
 import {
   BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL,
   STALL_SUPPORT_PHONE_DISPLAY,
   STALL_SUPPORT_PHONE_HREF,
-  stallIdentifierTileMinHeight,
   stallIdentifierTypographyClass,
 } from "@/lib/stall-allocation-display";
 import type { PartnerStallAllocation } from "@/lib/types";
@@ -20,10 +19,8 @@ export function StallAllocationPanel({
 }) {
   if (stallAllocations.length === 0) {
     return (
-      <div className="mt-6 max-w-3xl rounded-2xl border border-line bg-white p-4 sm:p-5">
-        <p className="text-xs font-extrabold uppercase tracking-wide text-ink-muted">
-          {stallLabel}
-        </p>
+      <div className="mt-6 max-w-3xl overflow-hidden rounded-[20px] border border-line bg-white px-6 py-6 sm:px-8">
+        <p className="text-base font-semibold text-ink-muted">{stallLabel}</p>
         <p className="mt-2 text-sm font-medium text-ink-muted">
           Stall allocation pending — we will update this once your stall is confirmed.
         </p>
@@ -32,60 +29,54 @@ export function StallAllocationPanel({
   }
 
   return (
-    <div className="mt-6 max-w-3xl rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-6 md:divide-x md:divide-line">
-        <div className="md:pr-5">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-ink-muted">
-            {stallLabel}
-          </p>
-          <div
-            className={
-              stallAllocations.length === 1
-                ? "mt-3 grid max-w-[11rem] grid-cols-1 gap-3"
-                : "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] sm:max-w-md"
-            }
-          >
+    <div className="mt-6 max-w-3xl overflow-hidden rounded-[20px] border border-line bg-white shadow-card">
+      <section className="flex flex-col items-stretch justify-between gap-6 px-6 py-7 sm:flex-row sm:items-center sm:px-8">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold leading-6 text-ink-muted">{stallLabel}</h2>
+          <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-2">
             {stallAllocations.map((stall) => (
-              <div
+              <span
                 key={stall.identifierKey}
-                className={`grid ${stallIdentifierTileMinHeight(stall.identifier)} w-full max-w-[11rem] place-items-center rounded-2xl border border-line bg-paper px-2 py-2 text-center shadow-sm`}
+                className={`break-all font-display text-cu-red ${stallIdentifierTypographyClass(stall.identifier)}`}
               >
-                <span
-                  className={`break-all font-display font-bold text-cu-red ${stallIdentifierTypographyClass(stall.identifier)}`}
-                >
-                  {stall.identifier}
-                </span>
-              </div>
+                {stall.identifier}
+              </span>
             ))}
           </div>
-          <a
-            href={BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL}
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-cu-red hover:underline"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Download className="h-4 w-4 shrink-0" />
-            Download Stall Layout
-          </a>
         </div>
+        <a
+          href={BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL}
+          className="cu-btn-primary shrink-0 self-start sm:self-center"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Download className="h-5 w-5 shrink-0" aria-hidden />
+          Download Stall Layout
+        </a>
+      </section>
 
-        <div className="md:pl-5">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-ink-muted">
-            Need Additional Support?
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            For fabrication, flex printing, or any custom requirements (charged at actuals),
-            connect with:
-          </p>
-          <p className="mt-3 text-sm font-bold text-ink">FUEL INDIA – Mr. Rakesh</p>
-          <a
-            href={STALL_SUPPORT_PHONE_HREF}
-            className="mt-1 inline-block text-lg font-bold text-cu-red hover:underline"
-          >
-            {STALL_SUPPORT_PHONE_DISPLAY}
-          </a>
+      <section className="border-t border-line bg-paper-dim px-6 py-6 sm:px-8">
+        <div className="flex flex-col gap-5 min-[520px]:flex-row min-[520px]:items-center min-[520px]:justify-between min-[520px]:gap-8">
+          <div className="min-w-0 max-w-md">
+            <h2 className="text-[17px] font-bold leading-6 text-ink">Need additional support?</h2>
+            <p className="mt-1 text-[15px] leading-[1.53] text-ink-soft">
+              Fabrication, flex printing or any custom requirements. Charged at actuals.
+            </p>
+          </div>
+          <div className="min-w-0 shrink-0 min-[520px]:text-right">
+            <p className="text-[15px] leading-[1.47] text-ink-soft">
+              <span className="font-bold text-ink">Mr. Rakesh</span>, FUEL INDIA
+            </p>
+            <a
+              href={STALL_SUPPORT_PHONE_HREF}
+              className="mt-1 inline-flex min-h-11 items-center gap-2.5 text-[22px] font-bold leading-none text-cu-red hover:underline min-[520px]:justify-end"
+            >
+              <Phone className="h-5 w-5 shrink-0" aria-hidden />
+              {STALL_SUPPORT_PHONE_DISPLAY}
+            </a>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
