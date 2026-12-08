@@ -1,14 +1,44 @@
 "use client";
 
-import { Download, Phone } from "lucide-react";
+import { Check, Download, Phone } from "lucide-react";
 
 import {
   BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL,
   STALL_SUPPORT_PHONE_DISPLAY,
   STALL_SUPPORT_PHONE_HREF,
+  formatFabricationWallDimension,
+  formatStallSizeLine,
   stallIdentifierTypographyClass,
 } from "@/lib/stall-allocation-display";
-import type { PartnerStallAllocation } from "@/lib/types";
+import type { PartnerStallAllocation, StallFabricationSpec } from "@/lib/types";
+
+function StallFabricationInlinePoints({ spec }: { spec: StallFabricationSpec }) {
+  const points: { label: string; value: string }[] = [
+    { label: "Stall size", value: formatStallSizeLine(spec) },
+    { label: "Back wall", value: formatFabricationWallDimension(spec.backWall) },
+    { label: spec.sideWall.label, value: formatFabricationWallDimension(spec.sideWall) },
+  ];
+
+  return (
+    <ul className="mt-2.5 flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2">
+      {points.map((point) => (
+        <li key={point.label} className="flex min-w-0 max-w-full items-start gap-2">
+          <span
+            className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-cu-red-soft text-cu-red"
+            aria-hidden
+          >
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </span>
+          <p className="min-w-0 text-sm leading-snug text-ink-soft">
+            <span className="font-semibold text-ink">{point.label}</span>
+            <span className="text-ink-muted"> · </span>
+            {point.value}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function StallAllocationPanel({
   stallAllocations,
@@ -28,19 +58,33 @@ export function StallAllocationPanel({
     );
   }
 
+  const showPerStallHeading = stallAllocations.length > 1;
+
   return (
     <div className="mt-6 max-w-3xl overflow-hidden rounded-[20px] border border-line bg-white shadow-card">
       <section className="flex flex-col items-stretch justify-between gap-6 px-6 py-7 sm:flex-row sm:items-center sm:px-8">
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold leading-6 text-ink-muted">{stallLabel}</h2>
-          <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-2">
-            {stallAllocations.map((stall) => (
-              <span
+          <div className="mt-1 space-y-6">
+            {stallAllocations.map((stall, index) => (
+              <div
                 key={stall.identifierKey}
-                className={`cu-stall-id ${stallIdentifierTypographyClass(stall.identifier)}`}
+                className={index > 0 ? "border-t border-line/90 pt-6" : undefined}
               >
-                {stall.identifier}
-              </span>
+                {showPerStallHeading ? (
+                  <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+                    Stall {index + 1}
+                  </p>
+                ) : null}
+                <p
+                  className={`cu-stall-id ${stallIdentifierTypographyClass(stall.identifier)}`}
+                >
+                  {stall.identifier}
+                </p>
+                {stall.fabrication ? (
+                  <StallFabricationInlinePoints spec={stall.fabrication} />
+                ) : null}
+              </div>
             ))}
           </div>
         </div>

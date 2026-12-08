@@ -1,4 +1,5 @@
 import { BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL } from "@/lib/stall-layout-download";
+import type { StallFabricationSpec, StallFabricationWallSpec } from "@/lib/types";
 
 export const STALL_SUPPORT_PHONE_DISPLAY = "70220 43091";
 export const STALL_SUPPORT_PHONE_HREF = "tel:+917022043091";
@@ -22,6 +23,18 @@ export function stallIdentifierTypographyClass(identifier: string): StallIdentif
   if (len <= 12) return "cu-stall-id--moderate";
   if (len <= 18) return "cu-stall-id--long";
   return "cu-stall-id--extended";
+}
+
+export function formatStallSizeLine(spec: StallFabricationSpec): string {
+  return `${spec.stallSizeOption} · ${spec.dimensionsLabel} (${spec.areaLabel})`;
+}
+
+export function formatFabricationWallDimension(wall: StallFabricationWallSpec): string {
+  const dims = `${wall.widthFt} ft × ${wall.heightFt} ft`;
+  if (wall.quantity > 1) {
+    return `${dims} (${wall.quantity} walls)`;
+  }
+  return dims;
 }
 
 export { BENGALURU_2026_STALL_LAYOUT_DOWNLOAD_URL };
